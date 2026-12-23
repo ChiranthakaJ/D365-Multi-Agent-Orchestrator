@@ -25,52 +25,98 @@ The orchestrator strictly separates **pure domain logic** from **external cloud/
 | `ApprovalNotifier` | Route human-in-the-loop (HITL) approvals | `InMemoryApprovalNotifier` | Teams Webhook / Copilot Studio |
 | `AuditTracer` | Emit structured observability events | `InMemoryAuditTracer` | Azure Monitor / OpenTelemetry |
 
-### Diagrams & Deep Dives
+### Documentation & Diagrams
 
+#### Architecture Documentation (`docs/`)
+* [01 — Hexagonal Architecture](docs/01-hexagonal-architecture.md)
+* [02 — Domain Model and Contracts](docs/02-domain-model-and-contracts.md)
+* [03 — Agent Orchestration and Routing](docs/03-agent-orchestration-and-routing.md)
+* [04 — Testing and Local-First Strategy](docs/04-testing-and-local-first-strategy.md)
+* [05 — Phase 2 Cloud Migration Guide](docs/05-phase2-cloud-migration-guide.md)
+
+
+* Detailed breakdowns in `docs/` and `architecture-deep-dives/`
+#### Architecture Documentation (`docs/`)
+* [01 — Hexagonal Architecture](docs/01-hexagonal-architecture.md)
+* [02 — Domain Model and Contracts](docs/02-domain-model-and-contracts.md)
+* [03 — Agent Orchestration and Routing](docs/03-agent-orchestration-and-routing.md)
+* [04 — Testing and Local-First Strategy](docs/04-testing-and-local-first-strategy.md)
+* [05 — Phase 2 Cloud Migration Guide](docs/05-phase2-cloud-migration-guide.md)
+
+#### Diagrams (`diagrams/`)
 * [Hexagonal Architecture Diagram](diagrams/01-hexagonal-architecture-diagram.md)
 * [Orchestration Sequence Diagram](diagrams/02-orchestration-sequence-diagram.md)
 * [Local-First, Cloud-Second Strategy Diagram](diagrams/03-local-first-cloud-second-strategy-diagram.md)
-* Detailed breakdowns in `docs/` and `architecture-deep-dives/`
+
+#### Deep Dives (`architecture-deep-dives/`)
+* [01 — Domain Policies OOP/SOLID Breakdown](architecture-deep-dives/01-domain-policies-oop-solid-breakdown.md)
+* [02 — Agent Coordinator OOP/SOLID Breakdown](architecture-deep-dives/02-agent-coordinator-oop-solid-breakdown.md)
+* [03 — In-Memory Dataverse OOP/SOLID Breakdown](architecture-deep-dives/03-in-memory-dataverse-oop-solid-breakdown.md)
+* [04 — In-Memory LLM OOP/SOLID Breakdown](architecture-deep-dives/04-in-memory-llm-oop-solid-breakdown.md)
+* [05 — Unit Test Coordinator Breakdown](architecture-deep-dives/05-unit-test-coordinator-breakdown.md)
+* [06 — Domain Protocols OOP/SOLID Breakdown](architecture-deep-dives/06-domain-protocols-oop-solid-breakdown.md)
+* [07 — Domain Schemas OOP/SOLID Breakdown](architecture-deep-dives/07-domain-schemas-oop-solid-breakdown.md)
+* [08 — `pyproject.toml` Configuration](architecture-deep-dives/08-pyproject-toml-config.md)
+* [09 — API Delivery Layer OOP/SOLID Breakdown](architecture-deep-dives/09-api-delivery-layer-oop-solid-breakdown.md)
+* [10 — API Tests OOP/SOLID Breakdown](architecture-deep-dives/10-api-tests-oop-solid-breakdown.md)
+
+```
 
 ---
 
 ## Project Structure
 
 ```text
+
 D365-Multi-Agent-Orchestrator/
 ├── src/
 │   └── orchestrator/
-│       ├── domain/                  # Immutable Pydantic v2 schemas, policies & Protocol ports
+│       ├── domain/                                       # Immutable Pydantic v2 schemas, policies & Protocol ports
 │       │   ├── policies.py
 │       │   ├── protocols.py
 │       │   └── schemas.py
-│       ├── agents/                  # Coordinator & standalone specialist agents
+│       ├── agents/                                       # Coordinator & standalone specialist agents
 │       │   ├── coordinator.py
 │       │   ├── resolution_agent.py
 │       │   └── triage_agent.py
-│       ├── adapters/                # Phase 2 cloud adapter placeholders (Dataverse & Foundry)
+│       ├── adapters/                                     # Phase 2 cloud adapter placeholders (Dataverse & Foundry)
 │       │   ├── dataverse.py
 │       │   └── foundry_llm.py
-│       └── api/                     # FastAPI delivery layer
+│       └── api/                                          # FastAPI delivery layer
 │           └── app.py
 ├── tests/
-│   ├── in_memory/                   # Phase 1 in-memory fake adapters
+│   ├── in_memory/                                        # Phase 1 in-memory fake adapters
 │   │   ├── in_memory_dataverse.py
 │   │   └── in_memory_llm.py
-│   ├── unit/                        # Unit tests for API & coordinator (12/12 passing)
+│   ├── unit/                                             # Unit tests for API & coordinator (12/12 passing)
 │   │   ├── test_api.py
 │   │   └── test_coordinator.py
-│   └── evals/                       # Reserved for Phase 2 agent evaluations
-├── diagrams/                        # Mermaid architecture & sequence diagrams
+│   └── evals/                                            # Reserved for Phase 2 agent evaluations
+├── diagrams/                                             # Mermaid architecture & sequence diagrams
 │   ├── 01-hexagonal-architecture-diagram.md
 │   ├── 02-orchestration-sequence-diagram.md
 │   └── 03-local-first-cloud-second-strategy-diagram.md
-├── docs/                            # High-level architecture documentation
-│   └── 01-hexagonal-architecture.md
-├── architecture-deep-dives/         # Numbered OOP/SOLID & config deep-dive guides (01–10)
+├── docs/                                                 # High-level architecture documentation (01–05)
+│   ├── 01-hexagonal-architecture.md
+│   ├── 02-domain-model-and-contracts.md
+│   ├── 03-agent-orchestration-and-routing.md
+│   ├── 04-testing-and-local-first-strategy.md
+│   └── 05-phase2-cloud-migration-guide.md
+├── architecture-deep-dives/                              # Numbered OOP/SOLID & config deep-dive guides (01–10)
+│   ├── 01-domain-policies-oop-solid-breakdown.md
+│   ├── 02-agent-coordinator-oop-solid-breakdown.md
+│   ├── 03-in-memory-dataverse-oop-solid-breakdown.md
+│   ├── 04-in-memory-llm-oop-solid-breakdown.md
+│   ├── 05-unit-test-coordinator-breakdown.md
+│   ├── 06-domain-protocols-oop-solid-breakdown.md
+│   ├── 07-domain-schemas-oop-solid-breakdown.md
+│   ├── 08-pyproject-toml-config.md
+│   ├── 09-api-delivery-layer-oop-solid-breakdown.md
+│   └── 10-api-tests-oop-solid-breakdown.md
 ├── .gitignore
 ├── pyproject.toml
 └── README.md
+
 ```
 
 ---
