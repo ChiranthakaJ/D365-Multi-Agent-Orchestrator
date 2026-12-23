@@ -36,8 +36,6 @@ The orchestrator strictly separates **pure domain logic** from **external cloud/
 
 ## Project Structure
 
-## Project Structure
-
 ```text
 D365-Multi-Agent-Orchestrator/
 ├── src/
