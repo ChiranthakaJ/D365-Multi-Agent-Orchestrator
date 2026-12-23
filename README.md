@@ -52,6 +52,9 @@ The orchestrator strictly separates **pure domain logic** from **external cloud/
 * [09 — API Delivery Layer OOP/SOLID Breakdown](architecture-deep-dives/09-api-delivery-layer-oop-solid-breakdown.md)
 * [10 — API Tests OOP/SOLID Breakdown](architecture-deep-dives/10-api-tests-oop-solid-breakdown.md)
 
+#### Guides (`guides/`)
+* [01 — Local Testing & Tooling Guide (`pytest` & `uvicorn`)](guides/01-local-testing-and-tooling-guide.md)
+
 ```
 
 ---
@@ -76,6 +79,7 @@ D365-Multi-Agent-Orchestrator/
 │       │   └── foundry_llm.py
 │       └── api/                                          # FastAPI delivery layer
 │           └── app.py
+
 ├── tests/
 │   ├── in_memory/                                        # Phase 1 in-memory fake adapters
 │   │   ├── in_memory_dataverse.py
@@ -84,16 +88,19 @@ D365-Multi-Agent-Orchestrator/
 │   │   ├── test_api.py
 │   │   └── test_coordinator.py
 │   └── evals/                                            # Reserved for Phase 2 agent evaluations
+
 ├── diagrams/                                             # Mermaid architecture & sequence diagrams
 │   ├── 01-hexagonal-architecture-diagram.md
 │   ├── 02-orchestration-sequence-diagram.md
 │   └── 03-local-first-cloud-second-strategy-diagram.md
+
 ├── docs/                                                 # High-level architecture documentation (01–05)
 │   ├── 01-hexagonal-architecture.md
 │   ├── 02-domain-model-and-contracts.md
 │   ├── 03-agent-orchestration-and-routing.md
 │   ├── 04-testing-and-local-first-strategy.md
 │   └── 05-phase2-cloud-migration-guide.md
+
 ├── architecture-deep-dives/                              # Numbered OOP/SOLID & config deep-dive guides (01–10)
 │   ├── 01-domain-policies-oop-solid-breakdown.md
 │   ├── 02-agent-coordinator-oop-solid-breakdown.md
@@ -105,6 +112,10 @@ D365-Multi-Agent-Orchestrator/
 │   ├── 08-pyproject-toml-config.md
 │   ├── 09-api-delivery-layer-oop-solid-breakdown.md
 │   └── 10-api-tests-oop-solid-breakdown.md
+
+├── guides/                                               # Developer & local tooling guides
+│   └── 01-local-testing-and-tooling-guide.md
+
 ├── .gitignore
 ├── pyproject.toml
 └── README.md
