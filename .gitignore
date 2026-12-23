@@ -1,0 +1,44 @@
+# ==============================================================================
+# 1. Python, Virtual Environments & Testing (Phase 1)
+# ==============================================================================
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+.coverage.*
+
+# Packaging / Build artifacts
+build/
+dist/
+*.egg-info/
+
+# ==============================================================================
+# 2. Environment Variables & Secrets (Phase 2: Azure / Foundry / Copilot Studio)
+# ==============================================================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+local.settings.json
+
+# ==============================================================================
+# 3. Logs, Scratch Files & OS Metadata
+# ==============================================================================
+*.log
+logs/
+pytest-results-*.txt
+tree*.txt
+.DS_Store
+Thumbs.db
+
+# ==============================================================================
+# 4. IDE / Editor Configuration
+# ==============================================================================
+.vscode/
+.idea/

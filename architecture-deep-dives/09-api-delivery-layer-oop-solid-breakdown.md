@@ -1,0 +1,7 @@
+### Quick breakdown of the OOP / SOLID concepts in `app.py`
+
+* **Hexagonal Architecture (Driving Adapter):** `src/orchestrator/api/app.py` sits strictly *outside* the core domain as a thin HTTP delivery layer. If you ever replace FastAPI with an Azure Service Bus worker, Azure Function, or CLI runner, zero lines inside `domain/` or `agents/` need to change.
+* **Dependency Inversion Principle (DIP) & FastAPI DI:** Rather than hardcoding infrastructure inside route handlers, `orchestrate_case()` receives `CaseOrchestratorCoordinator` through `Depends(get_coordinator)`. Swapping from in-memory stubs to real Dataverse and Azure AI Foundry adapters happens in one single composition root function.
+* **Single Responsibility Principle (SRP):** The API layer handles only HTTP concerns—request parsing (`CreateCaseRequest`), status codes (`200`, `201`, `404`), and error translation (`CaseNotFoundError` → HTTP `404`). All business rules, idempotency checks, and LLM calls stay delegated to the coordinator and policy engine.
+* **Input/Output Boundary Separation:** Using a dedicated `CreateCaseRequest` schema prevents external callers from spoofing server-controlled fields like `status` or `created_at`, while `response_model=OrchestrationOutcome` guarantees a strongly-typed, OpenAPI-documented JSON contract.
+* **Cloud-Ready Operations:** Including a lightweight `GET /health` endpoint prepares the service for container orchestrators (Azure Container Apps, App Service, Kubernetes) out of the box.

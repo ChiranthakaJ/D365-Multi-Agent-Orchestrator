@@ -1,0 +1,8 @@
+### Quick breakdown of the OOP / SOLID concepts in `protocols.py`
+
+* **Structural Interfaces (`typing.Protocol`):** Each class in this file defines a pure behavioral contract (with `...` bodies) rather than a base class to inherit from. Any production adapter or `tests/in_memory/` stub with matching method signatures plugs straight in—Python's equivalent of C# interfaces with zero coupling.
+* **Dependency Inversion Principle (DIP):** `CaseOrchestratorCoordinator` depends strictly on these seven domain Protocols rather than concrete Azure AI Foundry, Dataverse Web API, Teams, or OpenTelemetry SDKs. High-level orchestration logic never imports low-level infrastructure.
+* **Interface Segregation Principle (ISP):** Reading (`CaseReader`) and writing (`CaseWriter`) are deliberately split into separate ports, and every AI/notification/telemetry concern gets its own single-purpose Protocol—preventing bloated "god interfaces" and keeping unit tests minimal.
+* **Liskov Substitution Principle (LSP):** Because both real cloud adapters (`src/orchestrator/adapters/`) and in-memory stand-ins (`tests/in_memory/`) conform to the exact same `async`/`sync` signatures, they are 100% interchangeable at runtime via constructor injection.
+* **Sync vs. Async Architectural Signal:** I/O-bound boundaries (`CaseReader`, `CaseWriter`, `TriageClassifier`, `ResolutionDrafter`, `ApprovalNotifier`) are `async def`, while pure CPU/in-memory operations (`SLAPolicyEngine`, `AuditTracer`) stay synchronous (`def`).
+* **Hexagonal Architecture (Ports & Adapters):** This file *is* the hexagon's port definition layer—containing zero external SDK imports so the core domain remains completely portable and testable without cloud credentials.
