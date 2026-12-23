@@ -54,6 +54,7 @@ The orchestrator strictly separates **pure domain logic** from **external cloud/
 
 #### Guides (`guides/`)
 * [01 — Local Testing & Tooling Guide (`pytest` & `uvicorn`)](guides/01-local-testing-and-tooling-guide.md)
+  
 
 ```
 
