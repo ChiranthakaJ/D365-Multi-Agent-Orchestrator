@@ -27,14 +27,6 @@ The orchestrator strictly separates **pure domain logic** from **external cloud/
 
 ### Documentation & Diagrams
 
-#### Architecture Documentation (`docs/`)
-* [01 — Hexagonal Architecture](docs/01-hexagonal-architecture.md)
-* [02 — Domain Model and Contracts](docs/02-domain-model-and-contracts.md)
-* [03 — Agent Orchestration and Routing](docs/03-agent-orchestration-and-routing.md)
-* [04 — Testing and Local-First Strategy](docs/04-testing-and-local-first-strategy.md)
-* [05 — Phase 2 Cloud Migration Guide](docs/05-phase2-cloud-migration-guide.md)
-
-
 * Detailed breakdowns in `docs/` and `architecture-deep-dives/`
 #### Architecture Documentation (`docs/`)
 * [01 — Hexagonal Architecture](docs/01-hexagonal-architecture.md)
