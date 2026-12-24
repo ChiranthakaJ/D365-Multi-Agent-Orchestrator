@@ -1,4 +1,4 @@
-# API Verification and Endpoints Guide
+# 03 - API Verification and Endpoints Guide
 
 This guide provides a visual walkthrough and reference for verifying the **D365 Multi-Agent Orchestrator API** locally once `uvicorn orchestrator.api.app:app --reload` is running on `http://127.0.0.1:8000`.
 

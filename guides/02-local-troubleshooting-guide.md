@@ -1,4 +1,4 @@
-# Local Troubleshooting Guide
+# 02 - Local Troubleshooting Guide
 
 This guide covers common issues encountered when setting up and running `D365-Multi-Agent-Orchestrator` locally on Windows 11 using PowerShell or Git Bash.
 

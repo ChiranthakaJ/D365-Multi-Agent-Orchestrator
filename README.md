@@ -25,7 +25,7 @@ The orchestrator strictly separates **pure domain logic** from **external cloud/
 | `ApprovalNotifier` | Route human-in-the-loop (HITL) approvals | `InMemoryApprovalNotifier` | Teams Webhook / Copilot Studio |
 | `AuditTracer` | Emit structured observability events | `InMemoryAuditTracer` | Azure Monitor / OpenTelemetry |
 
-### Documentation & Diagrams
+### Documentation
 
 * Detailed breakdowns in `docs/` and `architecture-deep-dives/`
 #### Architecture Documentation (`docs/`)
@@ -127,8 +127,18 @@ D365-Multi-Agent-Orchestrator/
 │   └── 10-api-tests-oop-solid-breakdown.md
 
 ├── guides/                                               # Developer & local tooling guides
-│   └── 01-local-testing-and-tooling-guide.md
-
+│   └── 01-local-testing-and-tooling-guide.md      # Environment setup, pytest suite, and Uvicorn startup
+│   ├── 02-local-troubleshooting-guide.md          # src/ layout fix, VS Code warning, and log capture
+│   └── 03-api-verification-and-endpoints-guide.md # Swagger UI, ReDoc, health check, and OpenAPI schema
+|
+|── screenshots/
+│   └── guides/
+│       ├── Health-Check.png
+│       ├── OpenAPI-Schema-JSON.png
+│       ├── ReDoc-Read-Only-Documentation.png
+│       ├── Swagger-UI-Interactive-Testing.png
+│       └── You-may-have-installed-Python-packages-into-your-global-environment.png
+│
 ├── .gitignore
 ├── pyproject.toml
 └── README.md
