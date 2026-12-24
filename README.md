@@ -53,12 +53,24 @@ The orchestrator strictly separates **pure domain logic** from **external cloud/
 * [10 — API Tests OOP/SOLID Breakdown](architecture-deep-dives/10-api-tests-oop-solid-breakdown.md)
 
 #### Guides (`guides/`)
-* [01 — Local Testing & Tooling Guide (`pytest` & `uvicorn`)](guides/01-local-testing-and-tooling-guide.md)
-  
+| Guide | Description |
+| :--- | :--- |
+| [01 — Local Testing & Tooling Guide (`pytest` & `uvicorn`)](guides/01-local-testing-and-tooling-guide.md) | Environment setup, running the `pytest` unit suite, and starting the local FastAPI server. |
+| [02 — Local Troubleshooting Guide](guides/02-local-troubleshooting-guide.md) | Fixes for `ModuleNotFoundError` (`src/` layout), VS Code virtual environment warnings, and log capture. |
+| [03 — API Verification & Endpoints Guide](guides/03-api-verification-and-endpoints-guide.md) | Visual verification of Swagger UI, ReDoc, health check, and OpenAPI schema endpoints.
 
-```
+## Local API Verification
 
----
+Once `uvicorn orchestrator.api.app:app --reload` is running, the hexagonal delivery layer exposes interactive documentation and health monitoring at `http://127.0.0.1:8000`:
+
+| View | Endpoint | Preview |
+| :--- | :--- | :--- |
+| **Swagger UI (Interactive)** | [`/docs`](http://127.0.0.1:8000/docs) | ![Swagger UI](screenshots/guides/Swagger-UI-Interactive-Testing.png) |
+| **ReDoc (Read-Only)** | [`/redoc`](http://127.0.0.1:8000/redoc) | ![ReDoc Documentation](screenshots/guides/ReDoc-Read-Only-Documentation.png) |
+| **Health Check** | [`/health`](http://127.0.0.1:8000/health) | ![Health Check](screenshots/guides/Health-Check.png) |
+| **OpenAPI Schema** | [`/openapi.json`](http://127.0.0.1:8000/openapi.json) | ![OpenAPI Schema JSON](screenshots/guides/OpenAPI-Schema-JSON.png) |
+
+For full endpoint details and request/response walkthroughs, see the [API Verification & Endpoints Guide](guides/03-api-verification-and-endpoints-guide.md).
 
 ## Project Structure
 
