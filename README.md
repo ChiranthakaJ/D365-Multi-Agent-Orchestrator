@@ -57,7 +57,8 @@ The orchestrator strictly separates **pure domain logic** from **external cloud/
 | :--- | :--- |
 | [01 — Local Testing & Tooling Guide (`pytest` & `uvicorn`)](guides/01-local-testing-and-tooling-guide.md) | Environment setup, running the `pytest` unit suite, and starting the local FastAPI server. |
 | [02 — Local Troubleshooting Guide](guides/02-local-troubleshooting-guide.md) | Fixes for `ModuleNotFoundError` (`src/` layout), VS Code virtual environment warnings, and log capture. |
-| [03 — API Verification & Endpoints Guide](guides/03-api-verification-and-endpoints-guide.md) | Visual verification of Swagger UI, ReDoc, health check, and OpenAPI schema endpoints.
+| [03 — API Verification & Endpoints Guide](guides/03-api-verification-and-endpoints-guide.md) | Visual verification of Swagger UI, ReDoc, health check, and OpenAPI schema endpoints. |
+| [04 — Phase 1 E2E Verification Guide](guides/04-phase1-e2e-verification-guide.md) | Step-by-step Swagger UI walkthrough covering health check, auto-resolve (`CASE-1001`), VIP/HITL escalation (`CASE-2002`), idempotency, and `404` handling (`CASE-3003`). |
 
 ## Local API Verification
 
