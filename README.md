@@ -130,6 +130,7 @@ D365-Multi-Agent-Orchestrator/
 │   └── 01-local-testing-and-tooling-guide.md      # Environment setup, pytest suite, and Uvicorn startup
 │   ├── 02-local-troubleshooting-guide.md          # src/ layout fix, VS Code warning, and log capture
 │   └── 03-api-verification-and-endpoints-guide.md # Swagger UI, ReDoc, health check, and OpenAPI schema
+|   └── 04-phase1-e2e-verification-guide.md        # Step-by-step Swagger UI walkthrough covering health check, auto-resolve   
 |
 |── screenshots/
 │   └── guides/
@@ -137,6 +138,12 @@ D365-Multi-Agent-Orchestrator/
 │       ├── OpenAPI-Schema-JSON.png
 │       ├── ReDoc-Read-Only-Documentation.png
 │       ├── Swagger-UI-Interactive-Testing.png
+        ├── Phase1-TestA-Create-CASE-1001.png
+│       ├── Phase1-TestA-Orchestrate-CASE-1001.png
+│       ├── Phase1-TestB-Create-CASE-2002.png
+│       ├── Phase1-TestB-Orchestrate-CASE-2002.png
+│       ├── Phase1-TestC-Idempotency-CASE-2002.png
+│       └── Phase1-TestD-Missing-Case-404.png
 │       └── You-may-have-installed-Python-packages-into-your-global-environment.png
 │
 ├── .gitignore
