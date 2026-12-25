@@ -122,3 +122,14 @@ Enter a non-existent or mistyped ID (e.g., **`CASE-3003`** instead of `CASE-1001
 ![404 Not Found for missing case in Swagger UI](../screenshots/guides/Phase1-TestD-Missing-Case-404.png)
 
 > **Note:** Because Phase 1 uses an in-memory store (`InMemoryDataverse`), saving a source file triggers `uvicorn --reload` and wipes any previously created cases. If you unexpectedly receive a `404` for a case you created earlier, re-run `POST /cases` first.
+
+---
+
+## Swagger UI & Testing Gotchas
+
+Keep these four practical details in mind when running manual tests in Swagger UI:
+
+1. **Strict JSON Syntax (`422 Unprocessable Content`):** Unlike JavaScript objects, strict JSON requires **double quotes around both property names (left side) and string values (right side)**, plus trailing commas between all lines except the last. Missing quotes or commas will trigger a `422` decode error.
+2. **Live `Server response` vs. Static `Responses` Schema:** Swagger UI always stacks the static OpenAPI documentation (`Responses`) directly below your live execution output (`Server response`). Seeing `422 Validation Error` or `"case_id": "string"` in the lower section is just the schema template—always check the **`Server response`** block for your actual HTTP status code and JSON body.
+3. **Exact Key Matching & Volatile In-Memory Store:** Path parameters like `{case_id}` must match the created record **exactly** (e.g., `CASE-1001`, not `1001`). In addition, because Phase 1 uses `InMemoryDataverse`, saving any source file triggers `uvicorn --reload` and **wipes all previously created cases**. If you unexpectedly get a `404`, re-run `POST /cases` first.
+4. **Full-Loop Orchestration Semantics:** `POST /cases/{case_id}/orchestrate` executes the **entire triage → SLA → proposal loop** in a single synchronous call. Low-risk standard cases move directly to `"resolved"` (not `"triaged"`), while VIP/critical cases stop at `"pending_approval"`. Repeated calls on an already-processed case returning `200 OK` with the same state (and a fresh `trace_id`) is the expected idempotent behavior.
