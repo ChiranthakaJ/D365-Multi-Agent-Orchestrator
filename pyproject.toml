@@ -1,3 +1,21 @@
 [tool.pytest.ini_options]
 pythonpath = ["src", "."]
 asyncio_default_fixture_loop_scope = "function"
+
+# Enable mypy static type checking on your package source
+[tool.mypy]
+# Match the Python version in your virtual environment
+python_version = "3.14"
+# Enforce full strict mode (implies disallow_untyped_defs, warn_return_any, etc.)
+strict = true
+# Restrict default runs to your orchestrator source code
+files = ["src/orchestrator"]
+# Flag unused # type: ignore comments so workarounds don't go stale
+warn_unused_ignores = true
+# Show exact error codes (e.g. [assignment], [attr-defined]) in output
+show_error_codes = true
+
+# Relax strictness inside tests while still checking calls into orchestrator code
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
