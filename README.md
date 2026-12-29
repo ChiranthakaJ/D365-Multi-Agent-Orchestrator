@@ -1,8 +1,8 @@
 # D365 Multi-Agent Orchestrator
 
-A **Hexagonal (Ports & Adapters)** multi-agent orchestration service for **Dynamics 365 / Dataverse** case management, built with Python, FastAPI, and Pydantic v2.
+A **Hexagonal (Ports & Adapters)** multi-agent orchestration service for **Dynamics 365 / Dataverse** case management, built with Python 3.14, FastAPI, and Pydantic v2.
 
-> **Status:** `Phase 1 Complete` — Core orchestration loop, standalone `TriageAgent` & `ResolutionAgent`, deterministic SLA guardrails, FastAPI API layer, and in-memory adapters verified (**12/12 unit tests passing**).
+> **Status:** `Phase 1 Complete` — Core orchestration loop, composition root (`container.py`), settings validation (`config.py`), standalone `TriageAgent` & `ResolutionAgent`, deterministic SLA guardrails, FastAPI API layer, and offline unit verification for both Phase 1 mocks and Phase 2 live adapters (**32/32 unit tests passing**).
 
 ---
 
@@ -11,36 +11,42 @@ A **Hexagonal (Ports & Adapters)** multi-agent orchestration service for **Dynam
 The orchestrator strictly separates **pure domain logic** from **external cloud/LLM adapters** using narrow Python `Protocol` ports. This enables a **Local-First, Cloud-Second** workflow:
 
 * **Phase 1 (Current):** Runs 100% locally using in-memory adapters—zero Azure credentials or LLM spend required to develop and verify the full triage-to-resolution workflow.
-* **Phase 2 (Planned):** Swaps in **Microsoft Foundry Agents**, **Copilot Studio**, **Dataverse**, **Microsoft Teams**, and **OpenTelemetry / Azure Monitor** adapters behind the exact same `Protocol` contracts—no changes to `coordinator.py` or domain schemas required.
+* **Phase 2 (Ready to Wire):** Swaps in **Microsoft Foundry Agents**, **Copilot Studio**, **Dataverse**, **Microsoft Teams**, and **OpenTelemetry / Azure Monitor** adapters behind the exact same `Protocol` contracts via the composition root (`container.py`)—no changes to `coordinator.py` or domain schemas required.
 
 ### Adapter Matrix (Phase 1 vs. Phase 2)
 
-| Protocol Port | Responsibility | Phase 1 (Implemented — Local) | Phase 2 (Planned — Cloud / Agentic) |
+| Protocol Port | Responsibility | Phase 1 (Local / Mock) | Phase 2 (Cloud / Agentic) |
 | :--- | :--- | :--- | :--- |
-| `CaseReader` | Fetch `CaseRecord` entities | `InMemoryDataverse` | Dataverse Web API Adapter |
-| `CaseWriter` | Save resolution notes & update status | `InMemoryDataverse` | Dataverse Web API Adapter |
-| `TriageClassifier` | Classify intent, priority & confidence | `InMemoryTriageClassifier` | Microsoft Foundry Triage Agent |
-| `ResolutionDrafter` | Draft customer replies & escalations | `InMemoryResolutionDrafter` | Microsoft Foundry Resolution Agent |
+| `CaseReader` | Fetch `CaseRecord` entities | `InMemoryDataverse` | Dataverse Web API Adapter (`dataverse.py`) |
+| `CaseWriter` | Save resolution notes & update status | `InMemoryDataverse` | Dataverse Web API Adapter (`dataverse.py`) |
+| `TriageClassifier` | Classify intent, priority & confidence | `InMemoryTriageClassifier` / `mock_llm.py` | Microsoft Foundry Triage Agent (`foundry_llm.py`) |
+| `ResolutionDrafter` | Draft customer replies & escalations | `InMemoryResolutionDrafter` / `mock_llm.py` | Microsoft Foundry Resolution Agent (`foundry_llm.py`) |
 | `SLAPolicyEngine` | Enforce VIP & low-confidence guardrails | Deterministic Python Engine | Deterministic Python Engine (unchanged) |
 | `ApprovalNotifier` | Route human-in-the-loop (HITL) approvals | `InMemoryApprovalNotifier` | Teams Webhook / Copilot Studio |
 | `AuditTracer` | Emit structured observability events | `InMemoryAuditTracer` | Azure Monitor / OpenTelemetry |
 
-### Documentation
+---
 
-* Detailed breakdowns in `docs/` and `architecture-deep-dives/`
+## Documentation
+
 #### Architecture Documentation (`docs/`)
+
 * [01 — Hexagonal Architecture](docs/01-hexagonal-architecture.md)
 * [02 — Domain Model and Contracts](docs/02-domain-model-and-contracts.md)
 * [03 — Agent Orchestration and Routing](docs/03-agent-orchestration-and-routing.md)
 * [04 — Testing and Local-First Strategy](docs/04-testing-and-local-first-strategy.md)
 * [05 — Phase 2 Cloud Migration Guide](docs/05-phase2-cloud-migration-guide.md)
+* [06 — Composition Root Architecture](docs/06-composition-root-architecture.md)
 
 #### Diagrams (`diagrams/`)
-* [Hexagonal Architecture Diagram](diagrams/01-hexagonal-architecture-diagram.md)
-* [Orchestration Sequence Diagram](diagrams/02-orchestration-sequence-diagram.md)
-* [Local-First, Cloud-Second Strategy Diagram](diagrams/03-local-first-cloud-second-strategy-diagram.md)
+
+* [01 — Hexagonal Architecture Diagram](diagrams/01-hexagonal-architecture-diagram.md)
+* [02 — Orchestration Sequence Diagram](diagrams/02-orchestration-sequence-diagram.md)
+* [03 — Local-First, Cloud-Second Strategy Diagram](diagrams/03-local-first-cloud-second-strategy-diagram.md)
+* [04 — Composition Root Architecture Diagram](diagrams/04-composition-root-architecture-diagram.md)
 
 #### Deep Dives (`architecture-deep-dives/`)
+
 * [01 — Domain Policies OOP/SOLID Breakdown](architecture-deep-dives/01-domain-policies-oop-solid-breakdown.md)
 * [02 — Agent Coordinator OOP/SOLID Breakdown](architecture-deep-dives/02-agent-coordinator-oop-solid-breakdown.md)
 * [03 — In-Memory Dataverse OOP/SOLID Breakdown](architecture-deep-dives/03-in-memory-dataverse-oop-solid-breakdown.md)
@@ -53,12 +59,15 @@ The orchestrator strictly separates **pure domain logic** from **external cloud/
 * [10 — API Tests OOP/SOLID Breakdown](architecture-deep-dives/10-api-tests-oop-solid-breakdown.md)
 
 #### Guides (`guides/`)
+
 | Guide | Description |
 | :--- | :--- |
 | [01 — Local Testing & Tooling Guide (`pytest` & `uvicorn`)](guides/01-local-testing-and-tooling-guide.md) | Environment setup, running the `pytest` unit suite, and starting the local FastAPI server. |
 | [02 — Local Troubleshooting Guide](guides/02-local-troubleshooting-guide.md) | Fixes for `ModuleNotFoundError` (`src/` layout), VS Code virtual environment warnings, and log capture. |
 | [03 — API Verification & Endpoints Guide](guides/03-api-verification-and-endpoints-guide.md) | Visual verification of Swagger UI, ReDoc, health check, and OpenAPI schema endpoints. |
 | [04 — Phase 1 E2E Verification Guide](guides/04-phase1-e2e-verification-guide.md) | Step-by-step Swagger UI walkthrough covering health check, auto-resolve (`CASE-1001`), VIP/HITL escalation (`CASE-2002`), idempotency, and `404` handling (`CASE-3003`). |
+
+---
 
 ## Local API Verification
 
@@ -73,49 +82,46 @@ Once `uvicorn orchestrator.api.app:app --reload` is running, the hexagonal deliv
 
 For full endpoint details and request/response walkthroughs, see the [API Verification & Endpoints Guide](guides/03-api-verification-and-endpoints-guide.md).
 
+---
+
 ## Project Structure
 
 ```text
-
 D365-Multi-Agent-Orchestrator/
 ├── src/
 │   └── orchestrator/
-│       ├── domain/                                       # Immutable Pydantic v2 schemas, policies & Protocol ports
-│       │   ├── policies.py
-│       │   ├── protocols.py
-│       │   └── schemas.py
+│       ├── __init__.py
+│       ├── config.py                                     # Pydantic Settings & environment validation
+│       ├── container.py                                  # Composition root (DI wiring for mocks & live adapters)
+│       ├── adapters/                                     # Cloud & mock adapters
+│       │   ├── __init__.py
+│       │   ├── dataverse.py                              # Dataverse Web API OData v4 client
+│       │   ├── foundry_llm.py                            # Microsoft Foundry LLM adapter
+│       │   └── mock_llm.py                               # Deterministic mock LLM adapter
 │       ├── agents/                                       # Coordinator & standalone specialist agents
+│       │   ├── __init__.py
 │       │   ├── coordinator.py
 │       │   ├── resolution_agent.py
 │       │   └── triage_agent.py
-│       ├── adapters/                                     # Phase 2 cloud adapter placeholders (Dataverse & Foundry)
-│       │   ├── dataverse.py
-│       │   └── foundry_llm.py
-│       └── api/                                          # FastAPI delivery layer
-│           └── app.py
+│       ├── api/                                          # FastAPI delivery layer
+│       │   ├── __init__.py
+│       │   └── app.py
+│       └── domain/                                       # Immutable Pydantic v2 schemas, policies & Protocol ports
+│           ├── __init__.py
+│           ├── policies.py
+│           ├── protocols.py
+│           └── schemas.py
 ├── tests/
+│   ├── evals/                                            # Reserved for Phase 2 agent evaluations
 │   ├── in_memory/                                        # Phase 1 in-memory fake adapters
 │   │   ├── in_memory_dataverse.py
 │   │   └── in_memory_llm.py
-│   ├── unit/                                             # Unit tests for API & coordinator (12/12 passing)
-│   │   ├── test_api.py
-│   │   └── test_coordinator.py
-│   └── evals/                                            # Reserved for Phase 2 agent evaluations
-
-├── diagrams/                                             # Mermaid architecture & sequence diagrams
-│   ├── 01-hexagonal-architecture-diagram.md
-│   ├── 02-orchestration-sequence-diagram.md
-│   └── 03-local-first-cloud-second-strategy-diagram.md
-|   └── 04-composition-root-architecture-diagram.md
-
-├── docs/                                                 # High-level architecture documentation (01–05)
-│   ├── 01-hexagonal-architecture.md
-│   ├── 02-domain-model-and-contracts.md
-│   ├── 03-agent-orchestration-and-routing.md
-│   ├── 04-testing-and-local-first-strategy.md
-│   └── 05-phase2-cloud-migration-guide.md
-|   |__ 06-composition-root-architecture.md
-
+│   └── unit/                                             # Offline unit test suite (32/32 passing)
+│       ├── test_api.py
+│       ├── test_container.py
+│       ├── test_coordinator.py
+│       ├── test_dataverse.py
+│       └── test_foundry_llm.py
 ├── architecture-deep-dives/                              # Numbered OOP/SOLID & config deep-dive guides (01–10)
 │   ├── 01-domain-policies-oop-solid-breakdown.md
 │   ├── 02-agent-coordinator-oop-solid-breakdown.md
@@ -127,35 +133,57 @@ D365-Multi-Agent-Orchestrator/
 │   ├── 08-pyproject-toml-config.md
 │   ├── 09-api-delivery-layer-oop-solid-breakdown.md
 │   └── 10-api-tests-oop-solid-breakdown.md
-
-├── guides/                                               # Developer & local tooling guides
-│   └── 01-local-testing-and-tooling-guide.md      # Environment setup, pytest suite, and Uvicorn startup
-│   ├── 02-local-troubleshooting-guide.md          # src/ layout fix, VS Code warning, and log capture
-│   └── 03-api-verification-and-endpoints-guide.md # Swagger UI, ReDoc, health check, and OpenAPI schema
-|   └── 04-phase1-e2e-verification-guide.md        # Step-by-step Swagger UI walkthrough covering health check, auto-resolve   
-|
-|── screenshots/
-│   └── guides/
-│       ├── Health-Check.png
-│       ├── OpenAPI-Schema-JSON.png
-│       ├── ReDoc-Read-Only-Documentation.png
-│       ├── Swagger-UI-Interactive-Testing.png
-        ├── Phase1-TestA-Create-CASE-1001.png
-│       ├── Phase1-TestA-Orchestrate-CASE-1001.png
-│       ├── Phase1-TestB-Create-CASE-2002.png
-│       ├── Phase1-TestB-Orchestrate-CASE-2002.png
-│       ├── Phase1-TestC-Idempotency-CASE-2002.png
-│       └── Phase1-TestD-Missing-Case-404.png
-│       └── You-may-have-installed-Python-packages-into-your-global-environment.png
-│
+├── diagrams/                                             # Mermaid architecture & sequence diagrams (01–04)
+│   ├── 01-hexagonal-architecture-diagram.md
+│   ├── 02-orchestration-sequence-diagram.md
+│   ├── 03-local-first-cloud-second-strategy-diagram.md
+│   └── 04-composition-root-architecture-diagram.md
+├── docs/                                                 # High-level architecture documentation (01–06)
+│   ├── 01-hexagonal-architecture.md
+│   ├── 02-domain-model-and-contracts.md
+│   ├── 03-agent-orchestration-and-routing.md
+│   ├── 04-testing-and-local-first-strategy.md
+│   ├── 05-phase2-cloud-migration-guide.md
+│   ├── 06-composition-root-architecture.md
+│   └── tree.txt
+├── guides/                                               # Developer & local tooling guides (01–04)
+│   ├── 01-local-testing-and-tooling-guide.md
+│   ├── 02-local-troubleshooting-guide.md
+│   ├── 03-api-verification-and-endpoints-guide.md
+│   └── 04-phase1-e2e-verification-guide.md
+├── logs/                                                 # Captured pytest & uvicorn verification logs
+├── samples/                                              # Reference scripts & listings
+│   └── Python Scripts List.txt
+├── screenshots/
+│   ├── guides/                                           # Swagger UI, ReDoc, E2E verification & tooling captures
+│   │   ├── Health-Check.png
+│   │   ├── OpenAPI-Schema-JSON.png
+│   │   ├── Phase1-TestA-Create-CASE-1001.png
+│   │   ├── Phase1-TestA-Orchestrate-CASE-1001.png
+│   │   ├── Phase1-TestB-Create-CASE-2002.png
+│   │   ├── Phase1-TestB-Orchestrate-CASE-2002.png
+│   │   ├── Phase1-TestC-Idempotency-CASE-2002.png
+│   │   ├── Phase1-TestD-Missing-Case-404.png
+│   │   ├── ReDoc-Read-Only-Documentation.png
+│   │   ├── Swagger-UI-Health-Check.png
+│   │   ├── Swagger-UI-Interactive-Testing.png
+│   │   └── You-may-have-installed-Python-packages-into-your-global-environment.png
+│   └── testing/                                          # Test suite verification screenshot
+│       └── All-32-Unit Test-Results.png
+├── .env.example
 ├── .gitignore
+├── LICENSE
 ├── pyproject.toml
 └── README.md
-
 ```
+
+---
+
 ## Testing & Architecture Verification
 
 All **32 offline unit tests** across the delivery layer, composition root, orchestration coordinator, Dataverse adapter, and Microsoft Foundry LLM adapter pass cleanly with zero external cloud calls required (`32 passed, 1 warning in 2.92s`).
+
+![All 32 Unit Test Results](screenshots/testing/All-32-Unit%20Test-Results.png)
 
 ### Test Suite Breakdown
 
@@ -174,8 +202,7 @@ All **32 offline unit tests** across the delivery layer, composition root, orche
 
 ```powershell
 pytest tests/unit/ -v *>&1 | Tee-Object -FilePath "logs\all_unit_tests.txt"
-
-
+```
 
 ---
 
@@ -190,7 +217,7 @@ pytest tests/unit/ -v *>&1 | Tee-Object -FilePath "logs\all_unit_tests.txt"
    .\.venv\Scripts\Activate.ps1
    ```
 
-2. **Install dependencies**
+2. **Install dependencies (editable mode with dev tools)**
 
    ```powershell
    pip install -e ".[dev]"
@@ -202,7 +229,7 @@ pytest tests/unit/ -v *>&1 | Tee-Object -FilePath "logs\all_unit_tests.txt"
    pytest -v
    ```
 
-   Expected output: `12 passed` (covering health checks, case creation, VIP escalation, low-confidence HITL guardrail, idempotency, missing cases, and Dataverse write-failure handling).
+   Expected output: `32 passed` across API, composition root, coordinator, Dataverse adapter, and Foundry LLM adapter unit suites.
 
 4. **Start the FastAPI server**
 
@@ -216,15 +243,15 @@ pytest tests/unit/ -v *>&1 | Tee-Object -FilePath "logs\all_unit_tests.txt"
 
 ### Phase 2: Cloud Integration (Upcoming)
 
-Phase 2 will wire the existing `Protocol` ports to live Azure and Power Platform services:
+Phase 2 wires the existing `Protocol` ports in `container.py` to live Azure and Power Platform services:
 
-* **Microsoft Foundry Agents** for `TriageClassifier` and `ResolutionDrafter`
-* **Copilot Studio** & **Microsoft Teams** for human-in-the-loop approval flows
-* **Dynamics 365 / Dataverse** for `CaseReader` and `CaseWriter`
-* **Environment template:** Copy `.env.example` to `.env` (already ignored by `.gitignore`) once cloud adapter configuration is added.
+* **Microsoft Foundry Agents** via `src/orchestrator/adapters/foundry_llm.py` (`TriageClassifier` and `ResolutionDrafter`)
+* **Copilot Studio & Microsoft Teams** for human-in-the-loop approval flows
+* **Dynamics 365 / Dataverse** via `src/orchestrator/adapters/dataverse.py` (`CaseReader` and `CaseWriter`)
+* **Environment template:** Copy `.env.example` to `.env` (already ignored by `.gitignore`) and populate your live tenant/endpoint credentials.
 
 ---
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE) for details.
