@@ -93,7 +93,6 @@ D365-Multi-Agent-Orchestrator/
 │       │   └── foundry_llm.py
 │       └── api/                                          # FastAPI delivery layer
 │           └── app.py
-
 ├── tests/
 │   ├── in_memory/                                        # Phase 1 in-memory fake adapters
 │   │   ├── in_memory_dataverse.py
@@ -107,6 +106,7 @@ D365-Multi-Agent-Orchestrator/
 │   ├── 01-hexagonal-architecture-diagram.md
 │   ├── 02-orchestration-sequence-diagram.md
 │   └── 03-local-first-cloud-second-strategy-diagram.md
+|   └── 04-composition-root-architecture-diagram.md
 
 ├── docs/                                                 # High-level architecture documentation (01–05)
 │   ├── 01-hexagonal-architecture.md
