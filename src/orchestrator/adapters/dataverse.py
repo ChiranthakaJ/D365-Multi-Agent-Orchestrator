@@ -1,114 +1,220 @@
-# Standard-library imports:
-# - datetime: Parses ISO-8601 UTC timestamps returned by the Dataverse Web API.
-from datetime import datetime, timezone
+# src/orchestrator/adapters/dataverse.py
+# Persistence adapter layer for D365-Multi-Agent-Orchestrator.
+# Both `InMemoryDataverse` (Phase 1) and `DataverseClient` (Phase 2) satisfy
+# the `CaseReader` and `CaseWriter` structural Protocols defined in
+# `domain/protocols.py` without needing to inherit from them explicitly.
 
-# Third-party async HTTP client (already installed in your .venv for FastAPI tests).
+# Enable postponed evaluation of annotations for clean Python 3.10+ typing
+from __future__ import annotations
+
+# Standard-library helpers for UTC timestamps and structured typing
+from datetime import datetime, timezone
+from typing import Any
+
+# Async HTTP client for non-blocking OData v4 calls to the live Dataverse Web API
 import httpx
 
-# Immutable Pydantic v2 domain schemas—no Dataverse SDK objects ever leak into the core.
-from orchestrator.domain.schemas import CaseRecord, CaseStatus, ResolutionProposal
+# Pull validated runtime settings from our single source of truth
+from orchestrator.config import Settings
 
-# Maps our domain CaseStatus enum values to Dataverse `statuscode` / `statecode` integers.
-# Update these option-set integers to match your specific Dynamics 365 / Dataverse schema.
-_STATUS_TO_DATAVERSE: dict[CaseStatus, dict[str, int]] = {
-    CaseStatus.NEW: {"statecode": 0, "statuscode": 1},
-    CaseStatus.TRIAGED: {"statecode": 0, "statuscode": 2},
-    CaseStatus.PENDING_APPROVAL: {"statecode": 0, "statuscode": 3},
-    CaseStatus.RESOLVED: {"statecode": 1, "statuscode": 5},
-    CaseStatus.ESCALATED: {"statecode": 0, "statuscode": 4},
+# Import immutable domain models from `domain/schemas.py` — no SDK leakage
+from orchestrator.domain.schemas import (
+    CaseRecord,
+    CaseStatus,
+    ResolutionProposal,
+)
+
+# ---------------------------------------------------------------------------
+# DATAVERSE STATUSCODE MAPPING (OData Integer <-> CaseStatus Enum)
+# ---------------------------------------------------------------------------
+# Adjust these integers to match the actual `statuscode` option set values
+# configured on the `incident` table in your target D365 environment.
+_STATUS_TO_DATAVERSE_CODE: dict[CaseStatus, int] = {
+    CaseStatus.NEW: 1,               # Active / New
+    CaseStatus.TRIAGED: 2,           # In Progress / Triaged
+    CaseStatus.PENDING_APPROVAL: 3,  # On Hold / Waiting for HITL approval
+    CaseStatus.RESOLVED: 5,          # Problem Solved
+    CaseStatus.ESCALATED: 1000,      # Custom / Escalated
 }
 
-_DATAVERSE_TO_STATUS: dict[int, CaseStatus] = {
-    1: CaseStatus.NEW,
-    2: CaseStatus.TRIAGED,
-    3: CaseStatus.PENDING_APPROVAL,
-    5: CaseStatus.RESOLVED,
-    4: CaseStatus.ESCALATED,
+_DATAVERSE_CODE_TO_STATUS: dict[int, CaseStatus] = {
+    code: status for status, code in _STATUS_TO_DATAVERSE_CODE.items()
 }
 
 
 # ---------------------------------------------------------------------------
-# DATAVERSE WEB API ADAPTER (Implements CaseReader & CaseWriter Ports)
+# 1. PHASE 1: IN-MEMORY ADAPTER (USE_MOCK_STORE=true)
 # ---------------------------------------------------------------------------
-# Structural typing (`typing.Protocol`) means no explicit base class is needed—
-# matching the exact method signatures satisfies both Protocols automatically.
-class DataverseCaseAdapter:
-    """Production adapter for Dynamics 365 / Dataverse Web API v9.2."""
+class InMemoryDataverse:
+    """Deterministic in-memory store satisfying CaseReader and CaseWriter."""
+
+    def __init__(self, seed_cases: list[CaseRecord] | None = None) -> None:
+        # Store immutable CaseRecord instances keyed by case_id
+        self._cases: dict[str, CaseRecord] = {
+            case.case_id: case for case in (seed_cases or [])
+        }
+        # Track processed idempotency keys so retried writes become safe no-ops
+        self._processed_keys: set[str] = set()
+        # Store drafted resolution notes per case_id (mirrors Dataverse annotations)
+        self._notes: dict[str, list[dict[str, Any]]] = {}
+
+    async def get_case(self, case_id: str) -> CaseRecord | None:
+        """Fetch a CaseRecord by ID, or None if it does not exist."""
+        return self._cases.get(case_id)
+
+    async def update_status(
+        self, case_id: str, status: CaseStatus, idempotency_key: str
+    ) -> None:
+        """Idempotently transition a case to a new CaseStatus."""
+        # Skip duplicate writes if this idempotency key was already applied
+        if idempotency_key in self._processed_keys:
+            return
+
+        # Fail loudly if the caller attempts to update a non-existent case
+        existing = self._cases.get(case_id)
+        if existing is None:
+            raise KeyError(f"Case '{case_id}' not found in InMemoryDataverse.")
+
+        # Produce a new immutable CaseRecord copy with the updated status
+        self._cases[case_id] = existing.model_copy(update={"status": status})
+        self._processed_keys.add(idempotency_key)
+
+    async def save_resolution_note(
+        self, case_id: str, proposal: ResolutionProposal
+    ) -> None:
+        """Attach a drafted ResolutionProposal note to the case."""
+        # Fail loudly if the target case is missing
+        if case_id not in self._cases:
+            raise KeyError(f"Case '{case_id}' not found in InMemoryDataverse.")
+
+        # Mirror a Dataverse `annotation` record structure in memory
+        note = {
+            "case_id": case_id,
+            "proposal": proposal,
+            "createdon": datetime.now(timezone.utc).isoformat(),
+        }
+        self._notes.setdefault(case_id, []).append(note)
+
+
+# ---------------------------------------------------------------------------
+# 2. PHASE 2: LIVE DATAVERSE WEB API ADAPTER (USE_MOCK_STORE=false)
+# ---------------------------------------------------------------------------
+class DataverseClient:
+    """Async Dataverse OData v4 adapter satisfying CaseReader and CaseWriter."""
 
     def __init__(
         self,
-        environment_url: str,
+        base_url: str,
         access_token: str,
         timeout_seconds: float = 15.0,
+        api_version: str = "v9.2",
     ) -> None:
-        # Strips any trailing slash so URL concatenation stays predictable.
-        self._base_url = f"{environment_url.rstrip('/')}/api/data/v9.2"
-        self._headers = {
-            "Authorization": f"Bearer {access_token}",
-            "OData-MaxVersion": "4.0",
-            "OData-Version": "4.0",
-            "Accept": "application/json",
-            "Content-Type": "application/json; charset=utf-8",
-        }
+        # Normalize base URL so endpoint concatenation stays predictable
+        self._base_url = f"{base_url.rstrip('/')}/api/data/{api_version}"
         self._timeout = timeout_seconds
 
+        # Standard OData v4 headers required by Microsoft Dataverse Web API
+        self._headers = {
+            "Authorization": f"Bearer {access_token}",
+            "Accept": "application/json",
+            "Content-Type": "application/json; charset=utf-8",
+            "OData-MaxVersion": "4.0",
+            "OData-Version": "4.0",
+        }
+
     async def get_case(self, case_id: str) -> CaseRecord | None:
-        """Fetches a single `incident` (Case) record from Dataverse by primary ID."""
-        url = (
-            f"{self._base_url}/incidents({case_id})"
-            "?$select=incidentid,title,description,prioritycode,statuscode,createdon"
-        )
+        """GET a single incident record from Dataverse and map it to CaseRecord."""
+        url = f"{self._base_url}/incidents({case_id})"
+
         async with httpx.AsyncClient(timeout=self._timeout) as client:
             response = await client.get(url, headers=self._headers)
+            # Treat 404 as a clean lookup miss instead of crashing the workflow
+            if response.status_code == 404:
+                return None
+            response.raise_for_status()
+            row = response.json()
 
-        # Dataverse returns 404 when the GUID does not exist—map cleanly to `None`.
-        if response.status_code == 404:
-            return None
-        response.raise_for_status()
+        # Map Dataverse OData fields explicitly onto our immutable CaseRecord
+        status_code = row.get("statuscode", 1)
+        mapped_status = _DATAVERSE_CODE_TO_STATUS.get(status_code, CaseStatus.NEW)
 
-        row = response.json()
-        created_raw = row.get("createdon")
-        created_at = (
-            datetime.fromisoformat(created_raw.replace("Z", "+00:00"))
-            if created_raw
-            else datetime.now(timezone.utc)
-        )
-
-        # Translates Dataverse JSON into our frozen domain `CaseRecord`.
         return CaseRecord(
-            case_id=row["incidentid"],
+            case_id=str(row["incidentid"]),
             title=row.get("title") or "",
             description=row.get("description") or "",
-            customer_tier="vip" if row.get("prioritycode") == 1 else "standard",
-            created_at=created_at,
-            status=_DATAVERSE_TO_STATUS.get(row.get("statuscode", 1), CaseStatus.NEW),
-            idempotency_key=f"idem-{row['incidentid']}",
+            customer_tier=row.get("cr_customer_tier") or "standard",
+            created_at=datetime.fromisoformat(
+                str(row["createdon"]).replace("Z", "+00:00")
+            ),
+            status=mapped_status,
+            idempotency_key=f"{row['incidentid']}:{row.get('modifiedon', '')}",
         )
 
     async def update_status(
         self, case_id: str, status: CaseStatus, idempotency_key: str
     ) -> None:
-        """Patches the Dataverse `incident` status with an idempotency correlation header."""
+        """PATCH the case statuscode in Dataverse with an idempotency trace header."""
         url = f"{self._base_url}/incidents({case_id})"
-        payload = _STATUS_TO_DATAVERSE[status]
-        # Passes the idempotency key as a correlation header for downstream auditability.
-        headers = {**self._headers, "x-ms-client-request-id": idempotency_key}
+        headers = {
+            **self._headers,
+            # Pass idempotency key through for downstream middleware / retry tracing
+            "X-Idempotency-Key": idempotency_key,
+        }
+        payload = {"statuscode": _STATUS_TO_DATAVERSE_CODE[status]}
 
         async with httpx.AsyncClient(timeout=self._timeout) as client:
             response = await client.patch(url, headers=headers, json=payload)
-        response.raise_for_status()
+            response.raise_for_status()
 
     async def save_resolution_note(
         self, case_id: str, proposal: ResolutionProposal
     ) -> None:
-        """Creates a Dataverse `annotation` (Note) linked to the parent `incident`."""
+        """POST a Dataverse `annotation` record linked to the target incident."""
         url = f"{self._base_url}/annotations"
+
+        # Format a readable note body using the exact fields on ResolutionProposal
+        approval_label = "Approved" if proposal.approved else "Pending Approval"
+        note_body = (
+            f"Action Type: {proposal.action_type}\n"
+            f"Status: {approval_label}\n\n"
+            f"Summary:\n{proposal.summary}\n\n"
+            f"Draft Response:\n{proposal.draft_response}"
+        )
+
+        # Bind the note to the parent `incident` entity via OData @odata.bind
         payload = {
-            "subject": f"AI Resolution Proposal: {proposal.action_type}",
-            "notetext": f"{proposal.summary}\n\n---\n\n{proposal.draft_response}",
+            "subject": f"AI Resolution Proposal ({proposal.action_type})",
+            "notetext": note_body,
             "objectid_incident@odata.bind": f"/incidents({case_id})",
         }
 
         async with httpx.AsyncClient(timeout=self._timeout) as client:
             response = await client.post(url, headers=self._headers, json=payload)
-        response.raise_for_status()
+            response.raise_for_status()
+
+
+# ---------------------------------------------------------------------------
+# 3. ADAPTER FACTORY
+# ---------------------------------------------------------------------------
+def build_store_adapter(
+    settings: Settings,
+    access_token: str | None = None,
+    base_url: str | None = None,
+    seed_cases: list[CaseRecord] | None = None,
+) -> InMemoryDataverse | DataverseClient:
+    """Select the mock or live Dataverse adapter based on Settings."""
+    # Phase 1 default: stay local and deterministic
+    if settings.use_mock_store:
+        return InMemoryDataverse(seed_cases=seed_cases)
+
+    # Phase 2 guard: fail fast if live mode is enabled without required auth/URL
+    if not base_url or not access_token:
+        raise ValueError(
+            "USE_MOCK_STORE=false requires both base_url and access_token for Dataverse."
+        )
+
+    return DataverseClient(
+        base_url=base_url,
+        access_token=access_token,
+        timeout_seconds=settings.agent_timeout_seconds,
+    )

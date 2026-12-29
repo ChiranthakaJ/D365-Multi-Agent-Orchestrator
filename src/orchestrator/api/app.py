@@ -19,6 +19,9 @@ from orchestrator.agents.coordinator import (
     CaseOrchestratorCoordinator,
 )
 
+from orchestrator.container import OrchestratorContainer, build_container
+
+
 # Imports the deterministic SLA policy engine from the `domain` layer.
 from orchestrator.domain.policies import DefaultSLAPolicyEngine
 
@@ -31,13 +34,14 @@ from orchestrator.domain.schemas import (
 
 # Imports our in-memory adapters as the default local/demo composition root.
 # In production, swap these in `get_coordinator()` with real Dataverse and Azure AI Foundry adapters.
-from tests.in_memory.in_memory_dataverse import InMemoryDataverse
-from tests.in_memory.in_memory_llm import (
-    InMemoryApprovalNotifier,
-    InMemoryAuditTracer,
-    InMemoryResolutionDrafter,
-    InMemoryTriageClassifier,
-)
+# [OLD — REMOVED] Production API no longer imports test-folder mocks directly:
+# from tests.in_memory.in_memory_dataverse import InMemoryDataverse
+# from tests.in_memory.in_memory_llm import (
+#     InMemoryApprovalNotifier,
+#     InMemoryAuditTracer,
+#     InMemoryResolutionDrafter,
+#     InMemoryTriageClassifier,
+# )
 
 
 # ---------------------------------------------------------------------------
@@ -62,7 +66,11 @@ class CreateCaseRequest(BaseModel):
 # ---------------------------------------------------------------------------
 # Module-level in-memory store so cases created via POST /cases can be retrieved
 # and orchestrated via POST /cases/{case_id}/orchestrate during local testing.
-_default_dataverse = InMemoryDataverse()
+#_default_dataverse = InMemoryDataverse() - No need anymore since we are using the container to build the adapters and inject them into the coordinator.
+
+_container: OrchestratorContainer = build_container(
+    sla_engine=DefaultSLAPolicyEngine(confidence_threshold=0.75),
+)
 
 
 # Factory function acting as FastAPI's Dependency Injection provider.
@@ -71,13 +79,14 @@ _default_dataverse = InMemoryDataverse()
 def get_coordinator() -> CaseOrchestratorCoordinator:
     """Constructs and returns a wired CaseOrchestratorCoordinator instance."""
     return CaseOrchestratorCoordinator(
-        case_reader=_default_dataverse,
-        case_writer=_default_dataverse,
-        triage_classifier=InMemoryTriageClassifier(),
-        sla_policy=DefaultSLAPolicyEngine(confidence_threshold=0.75),
-        resolution_drafter=InMemoryResolutionDrafter(),
-        approval_notifier=InMemoryApprovalNotifier(),
-        audit_tracer=InMemoryAuditTracer(),
+        case_reader=_container.case_reader,
+        case_writer=_container.case_writer,
+        triage_classifier=_container.triage_classifier,
+        sla_policy=_container.sla_engine
+        or DefaultSLAPolicyEngine(confidence_threshold=0.75),
+        resolution_drafter=_container.resolution_drafter,
+        approval_notifier=_container.approval_notifier,
+        audit_tracer=_container.audit_tracer,
     )
 
 
@@ -123,8 +132,9 @@ async def create_case(payload: CreateCaseRequest) -> CaseRecord:
         status=CaseStatus.NEW,
         idempotency_key=f"idem-{payload.case_id}",
     )
-    # Inserts the newly created frozen CaseRecord into the in-memory store.
-    _default_dataverse._cases[case.case_id] = case
+     # Inserts the newly created frozen CaseRecord into the container's store
+    # (InMemoryDataverse in Phase 1 mock mode).
+    _container.case_reader._cases[case.case_id] = case  # type: ignore[attr-defined]
     return case
 
 

@@ -114,6 +114,7 @@ D365-Multi-Agent-Orchestrator/
 │   ├── 03-agent-orchestration-and-routing.md
 │   ├── 04-testing-and-local-first-strategy.md
 │   └── 05-phase2-cloud-migration-guide.md
+|   |__ 06-composition-root-architecture.md
 
 ├── architecture-deep-dives/                              # Numbered OOP/SOLID & config deep-dive guides (01–10)
 │   ├── 01-domain-policies-oop-solid-breakdown.md
@@ -152,6 +153,29 @@ D365-Multi-Agent-Orchestrator/
 └── README.md
 
 ```
+## Testing & Architecture Verification
+
+All **32 offline unit tests** across the delivery layer, composition root, orchestration coordinator, Dataverse adapter, and Microsoft Foundry LLM adapter pass cleanly with zero external cloud calls required (`32 passed, 1 warning in 2.92s`).
+
+### Test Suite Breakdown
+
+| Test Module | Tests | Status | What Is Verified |
+| :--- | :---: | :---: | :--- |
+| `tests/unit/test_api.py` | 6 | PASSED | `/health` probe, `POST /cases` (201/422), VIP escalation routing, HTTP idempotency, and `CaseNotFoundError` → HTTP 404 translation via `_container` |
+| `tests/unit/test_container.py` | 5 | PASSED | Zero-config Phase 1 mock defaults, custom mock overrides, Phase 2 live adapter wiring, and credential fail-fast `ValueError` guards |
+| `tests/unit/test_coordinator.py` | 6 | PASSED | Standard auto-resolve, VIP/critical HITL routing, low-confidence guardrail, idempotency skip, missing case errors, and write-failure propagation |
+| `tests/unit/test_dataverse.py` | 10 | PASSED | `InMemoryDataverse` CRUD/idempotency, `DataverseClient` OData v4 mapping, 404 handling, `PATCH` idempotency headers, annotation binding, and live-mode fail-fast guards |
+| `tests/unit/test_foundry_llm.py` | 5 | PASSED | JSON schema parsing, invalid confidence rejection, HITL `approved=False` enforcement, credential fail-fast guards, and live adapter factory wiring |
+| **Total** | **32** | **PASSED** | **100% offline verification across Phase 1 mocks and Phase 2 live wiring** |
+
+> **Note:** The single `StarletteDeprecationWarning` (`Using httpx with starlette.testclient is deprecated`) originates inside `fastapi/testclient.py`, not application code, and does not affect test execution or runtime behavior.
+
+### Run Locally & Export Logs
+
+```powershell
+pytest tests/unit/ -v *>&1 | Tee-Object -FilePath "logs\all_unit_tests.txt"
+
+
 
 ---
 

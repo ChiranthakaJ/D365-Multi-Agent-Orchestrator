@@ -12,7 +12,9 @@ from orchestrator.agents.coordinator import CaseOrchestratorCoordinator
 
 # Imports the FastAPI app instance, the DI provider (`get_coordinator`), and the
 # module-level store from our delivery layer.
-from orchestrator.api.app import _default_dataverse, app, get_coordinator
+# from orchestrator.api.app import _default_dataverse, app, get_coordinator --> This line is commented out because we no longer need to import the in-memory dataverse directly, as we are now using the container to build the adapters and inject them into the coordinator.
+
+from orchestrator.api.app import _container, app, get_coordinator # This line imports the container, app, and get_coordinator from the delivery layer by replacing above statement.
 
 # Imports the deterministic SLA policy engine from the `domain` layer.
 from orchestrator.domain.policies import DefaultSLAPolicyEngine
@@ -40,16 +42,21 @@ from tests.in_memory.in_memory_llm import (
 @pytest.fixture
 def client() -> tuple[TestClient, InMemoryDataverse]:
     """Provides an isolated TestClient and its backing InMemoryDataverse store."""
-    # Clears the module-level store used by `POST /cases` before each test runs.
-    _default_dataverse._cases.clear()
-    _default_dataverse._resolution_notes.clear()
-    _default_dataverse._processed_keys.clear()
+    # Grab the in-memory store instance that lives inside _container
+    store: InMemoryDataverse = _container.case_reader  # type: ignore[assignment]
+
+    # Clear the store before each test runs so zero state leaks between tests.
+    store._cases.clear()
+    if hasattr(store, "_resolution_notes"):
+        store._resolution_notes.clear()
+    if hasattr(store, "_processed_keys"):
+        store._processed_keys.clear()
 
     # Factory override that injects our clean in-memory adapters into the API layer.
     def _override_get_coordinator() -> CaseOrchestratorCoordinator:
         return CaseOrchestratorCoordinator(
-            case_reader=_default_dataverse,
-            case_writer=_default_dataverse,
+            case_reader=store,
+            case_writer=store,
             triage_classifier=InMemoryTriageClassifier(),
             sla_policy=DefaultSLAPolicyEngine(confidence_threshold=0.75),
             resolution_drafter=InMemoryResolutionDrafter(),
@@ -61,7 +68,7 @@ def client() -> tuple[TestClient, InMemoryDataverse]:
     app.dependency_overrides[get_coordinator] = _override_get_coordinator
 
     # Yields the TestClient alongside the store for assertions.
-    yield TestClient(app), _default_dataverse
+    yield TestClient(app), store
 
     # Teardown: Always remove dependency overrides so subsequent tests start clean.
     app.dependency_overrides.clear()
@@ -104,7 +111,7 @@ def test_create_case_returns_201_and_persists(
     body = response.json()
     assert body["case_id"] == "API-100"
     assert body["status"] == CaseStatus.NEW.value
-    assert "API-100" in store.cases
+    assert "API-100" in store._cases
 
 
 # ---------------------------------------------------------------------------
