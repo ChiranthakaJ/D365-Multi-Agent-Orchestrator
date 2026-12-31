@@ -140,6 +140,22 @@ class FoundryResolutionDrafter(_FoundryBaseClient):
         )
 
         parsed = await self._complete_json(system_prompt, user_prompt)
+        
+        # Inserted on 30-12-2026 by CSJ
+        
+        # Anchor case_id and approved=False deterministically in code —
+        # never let the LLM self-approve its own proposal.
+        # Using model_validate() gives clear Pydantic ValidationError diagnostics
+        # instead of a raw KeyError if the model omits or renames a field.
+        return ResolutionProposal.model_validate(
+            {
+                **parsed,
+                "case_id": case.case_id,
+                "approved": False,
+            }
+        )
+        
+        # End of insertion 30-12-2026 by CSJ
 
         # Anchor case_id and approved=False deterministically in code —
         # never let the LLM self-approve its own proposal.

@@ -14,6 +14,11 @@ from dataclasses import dataclass
 from orchestrator.adapters.dataverse import build_store_adapter
 from orchestrator.adapters.foundry_llm import build_foundry_adapters
 
+# Replace with your actual adapter module/class name
+from orchestrator.adapters.audit import InMemoryAuditTracer  # or ConsoleAuditTracer
+
+from orchestrator.adapters.approval import InMemoryApprovalNotifier
+
 from orchestrator.adapters.mock_llm import (
     InMemoryResolutionDrafter,
     InMemoryTriageClassifier,
@@ -75,6 +80,11 @@ def build_container(
     """Assemble and return all wired ports based on validated Settings."""
     # Fall back to the cached process singleton if no explicit Settings were passed
     cfg = settings or get_settings()
+    
+    resolved_audit_tracer = audit_tracer or InMemoryAuditTracer()
+    
+    resolved_approval_notifier = approval_notifier or InMemoryApprovalNotifier()
+
 
     # 1. Persistence port: switches between InMemoryDataverse and DataverseClient
     store = build_store_adapter(
@@ -108,6 +118,6 @@ def build_container(
         triage_classifier=triage_classifier,
         resolution_drafter=resolution_drafter,
         sla_engine=sla_engine,
-        approval_notifier=approval_notifier,
-        audit_tracer=audit_tracer,
+        audit_tracer=resolved_audit_tracer,
+        approval_notifier=resolved_approval_notifier,
     )

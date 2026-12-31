@@ -1,0 +1,24 @@
+{
+  "case_id": "LIVE-001",
+  "final_status": "pending_approval",
+  "triage": {
+    "category": "Payments - Checkout API outage",
+    "priority": "critical",
+    "confidence": 0.95,
+    "rationale": "All enterprise customers in the EU are unable to complete payment confirmations (502 Bad Gateway) since 14:10 UTC — this is a region-wide, revenue-impacting outage. 502 indicates an upstream/gateway failure; immediate escalation to SRE/payments on-call and incident response is required to restore service, investigate gateway/backend payment provider, check recent deployments, and notify stakeholders."
+  },
+  "sla": {
+    "sla_breach_risk": true,
+    "target_response_minutes": 15,
+    "requires_human_approval": true,
+    "rule_triggered": "vip_enterprise_critical_escalation"
+  },
+  "proposal": {
+    "case_id": "LIVE-001",
+    "action_type": "escalate_to_payments_SRE_on_call",
+    "summary": "Critical outage: All enterprise customers in EU experiencing 502 Bad Gateway on Checkout API during payment confirmation since 14:10 UTC. Triage: Payments - Checkout API outage, priority=critical, confidence=0.95. Immediate escalation to Payments on-call and SRE/incident response required to investigate gateway/upstream payment provider and recent deployments. SLA breach risk=True, target=15 minutes, requires human approval.",
+    "draft_response": "Case LIVE-001 — Acknowledgement and next steps:\n\nWe’re aware that enterprise customers in the EU are receiving 502 Bad Gateway errors during payment confirmation since 14:10 UTC. We sincerely apologize for the disruption. This is a high-priority, revenue-impacting incident and we have immediately escalated to our Payments on-call and SRE incident response teams.\n\nWhat we are doing now:\n- Investigating the gateway/upstream payment provider and any recent deployments or routing changes.\n- Running incident diagnostics and mobilizing engineering resources for a fix.\n- Notifying your account team so they can assist and communicate updates as needed.\n\nWhat you can expect:\n- An initial update within 15 minutes and regular updates until service is restored.\n- If you have specific failed transaction IDs, timestamps, request IDs, or screenshots, please reply to this case — that information can help accelerate diagnosis.\n\nAgain, we apologize for the impact. We are treating this as critical and working to restore payment confirmation functionality as quickly as possible.",
+    "approved": false
+  },
+  "trace_id": "03a77317-8328-4c89-9ed7-764bf6d8e11e"
+}
