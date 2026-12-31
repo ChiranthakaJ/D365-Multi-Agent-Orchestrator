@@ -54,6 +54,20 @@ class Settings(BaseSettings):
 
     # Execution guardrail: hard timeout per agent call (must be strictly positive)
     agent_timeout_seconds: float = Field(default=15.0, gt=0.0)
+    
+     # Toggle for HITL approval notifications: True keeps InMemoryApprovalNotifier
+    use_mock_approval: bool = Field(
+        default=True,
+        description="When True, use InMemoryApprovalNotifier instead of Teams webhook.",
+    )
+    teams_approval_webhook_url: SecretStr | None = Field(default=None)
+
+    # Toggle for audit tracing: True keeps InMemoryAuditTracer
+    use_mock_audit: bool = Field(
+        default=True,
+        description="When True, use InMemoryAuditTracer instead of structured/Azure Monitor tracer.",
+    )
+    applicationinsights_connection_string: SecretStr | None = Field(default=None)
 
 
 @lru_cache
