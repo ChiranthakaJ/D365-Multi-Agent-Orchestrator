@@ -6,6 +6,27 @@ A **Hexagonal (Ports & Adapters)** multi-agent orchestration service for **Dynam
 
 ---
 
+## Table of Contents
+
+* [Architecture Overview](#architecture-overview)
+  * [Adapter Matrix (Phase 1 vs. Phase 2)](#adapter-matrix-phase-1-vs-phase-2)
+* [Documentation](#documentation)
+  * [Architecture Documentation (`docs/`)](#architecture-documentation-docs)
+  * [Diagrams (`diagrams/`)](#diagrams-diagrams)
+  * [Deep Dives (`architecture-deep-dives/`)](#deep-dives-architecture-deep-dives)
+  * [Guides (`guides/`)](#guides-guides)
+* [Local API Verification](#local-api-verification)
+* [Project Structure](#project-structure)
+* [Testing & Architecture Verification](#testing--architecture-verification)
+  * [Test Suite Breakdown](#test-suite-breakdown)
+  * [Run Locally & Export Logs](#run-locally--export-logs)
+* [Quickstart](#quickstart)
+  * [Phase 1: Local Development (No Azure Required)](#phase-1-local-development-no-azure-required)
+  * [Phase 2: Cloud Integration (Upcoming)](#phase-2-cloud-integration-upcoming)
+* [License](#license)
+
+---
+
 ## Architecture Overview
 
 The orchestrator strictly separates **pure domain logic** from **external cloud/LLM adapters** using narrow Python `Protocol` ports. This enables a **Local-First, Cloud-Second** workflow:
