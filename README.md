@@ -151,6 +151,7 @@ D365-Multi-Agent-Orchestrator/
 │           ├── policies.py
 │           ├── protocols.py
 │           └── schemas.py
+|
 ├── tests/
 │   ├── evals/                                            # Reserved for Phase 2 agent evaluations
 │   ├── in_memory/                                        # Phase 1 in-memory fake adapters
@@ -162,6 +163,7 @@ D365-Multi-Agent-Orchestrator/
 │       ├── test_coordinator.py
 │       ├── test_dataverse.py
 │       └── test_foundry_llm.py
+|
 ├── architecture-deep-dives/                              # Numbered OOP/SOLID & config deep-dive guides (01–10)
 │   ├── 01-domain-policies-oop-solid-breakdown.md
 │   ├── 02-agent-coordinator-oop-solid-breakdown.md
@@ -173,11 +175,13 @@ D365-Multi-Agent-Orchestrator/
 │   ├── 08-pyproject-toml-config.md
 │   ├── 09-api-delivery-layer-oop-solid-breakdown.md
 │   └── 10-api-tests-oop-solid-breakdown.md
+|
 ├── diagrams/                                             # Mermaid architecture & sequence diagrams (01–04)
 │   ├── 01-hexagonal-architecture-diagram.md
 │   ├── 02-orchestration-sequence-diagram.md
 │   ├── 03-local-first-cloud-second-strategy-diagram.md
 │   └── 04-composition-root-architecture-diagram.md
+|
 ├── docs/                                                 # High-level architecture documentation (01–06)
 │   ├── 01-hexagonal-architecture.md
 │   ├── 02-domain-model-and-contracts.md
@@ -186,14 +190,18 @@ D365-Multi-Agent-Orchestrator/
 │   ├── 05-phase2-cloud-migration-guide.md
 │   ├── 06-composition-root-architecture.md
 │   └── tree.txt
+|
 ├── guides/                                               # Developer & local tooling guides (01–04)
 │   ├── 01-local-testing-and-tooling-guide.md
 │   ├── 02-local-troubleshooting-guide.md
 │   ├── 03-api-verification-and-endpoints-guide.md
 │   └── 04-phase1-e2e-verification-guide.md
-├── logs/                                                 # Captured pytest & uvicorn verification logs
+|
+├── logs/  
+|                                               # Captured pytest & uvicorn verification logs
 ├── samples/                                              # Reference scripts & listings
 │   └── Python Scripts List.txt
+|
 ├── screenshots/
 │   ├── guides/                                           # Swagger UI, ReDoc, E2E verification & tooling captures
 │   │   ├── Health-Check.png
@@ -208,12 +216,14 @@ D365-Multi-Agent-Orchestrator/
 │   │   ├── Swagger-UI-Health-Check.png
 │   │   ├── Swagger-UI-Interactive-Testing.png
 │   │   └── You-may-have-installed-Python-packages-into-your-global-environment.png
+|
 │   └── testing/                                          # Test suite verification screenshots
 │       ├── All-32-Unit Test-Results.png
 │       ├── 01-uvicorn-live-output.png
 │       ├── 02-swagger-operations-200.png
 │       ├── 03-swagger-cases-201.png
 │       └── 04-swagger-orchestrate-200.png
+|
 ├── .env.example
 ├── .gitignore
 ├── LICENSE
