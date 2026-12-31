@@ -8,22 +8,26 @@ A **Hexagonal (Ports & Adapters)** multi-agent orchestration service for **Dynam
 
 ## Table of Contents
 
-* [Architecture Overview](#architecture-overview)
-  * [Adapter Matrix (Phase 1 vs. Phase 2)](#adapter-matrix-phase-1-vs-phase-2)
-* [Documentation](#documentation)
-  * [Architecture Documentation (`docs/`)](#architecture-documentation-docs)
-  * [Diagrams (`diagrams/`)](#diagrams-diagrams)
-  * [Deep Dives (`architecture-deep-dives/`)](#deep-dives-architecture-deep-dives)
-  * [Guides (`guides/`)](#guides-guides)
-* [Local API Verification](#local-api-verification)
-* [Project Structure](#project-structure)
-* [Testing & Architecture Verification](#testing--architecture-verification)
-  * [Test Suite Breakdown](#test-suite-breakdown)
-  * [Run Locally & Export Logs](#run-locally--export-logs)
-* [Quickstart](#quickstart)
-  * [Phase 1: Local Development (No Azure Required)](#phase-1-local-development-no-azure-required)
-  * [Phase 2: Cloud Integration (Upcoming)](#phase-2-cloud-integration-upcoming)
-* [License](#license)
+- [D365 Multi-Agent Orchestrator](#d365-multi-agent-orchestrator)
+  - [Table of Contents](#table-of-contents)
+  - [Architecture Overview](#architecture-overview)
+    - [Adapter Matrix (Phase 1 vs. Phase 2)](#adapter-matrix-phase-1-vs-phase-2)
+  - [Documentation](#documentation)
+      - [Architecture Documentation (`docs/`)](#architecture-documentation-docs)
+      - [Diagrams (`diagrams/`)](#diagrams-diagrams)
+      - [Deep Dives (`architecture-deep-dives/`)](#deep-dives-architecture-deep-dives)
+      - [Guides (`guides/`)](#guides-guides)
+  - [Verification \& Live Demos](#verification--live-demos)
+    - [Local API Verification (Phase 1)](#local-api-verification-phase-1)
+    - [Live Verification - `LIVE-001` (Phase 2)](#live-verification---live-001-phase-2)
+  - [Project Structure](#project-structure)
+  - [Testing \& Architecture Verification](#testing--architecture-verification)
+    - [Test Suite Breakdown](#test-suite-breakdown)
+    - [Run Locally \& Export Logs](#run-locally--export-logs)
+  - [Quickstart](#quickstart)
+    - [Phase 1: Local Development (No Azure Required)](#phase-1-local-development-no-azure-required)
+    - [Phase 2: Cloud Integration (Upcoming)](#phase-2-cloud-integration-upcoming)
+  - [License](#license)
 
 ---
 
@@ -90,7 +94,9 @@ The orchestrator strictly separates **pure domain logic** from **external cloud/
 
 ---
 
-## Local API Verification
+## Verification & Live Demos
+
+### Local API Verification (Phase 1)
 
 Once `uvicorn orchestrator.api.app:app --reload` is running, the hexagonal delivery layer exposes interactive documentation and health monitoring at `http://127.0.0.1:8000`:
 
@@ -102,6 +108,19 @@ Once `uvicorn orchestrator.api.app:app --reload` is running, the hexagonal deliv
 | **OpenAPI Schema** | [`/openapi.json`](http://127.0.0.1:8000/openapi.json) | ![OpenAPI Schema JSON](screenshots/guides/OpenAPI-Schema-JSON.png) |
 
 For full endpoint details and request/response walkthroughs, see the [API Verification & Endpoints Guide](guides/03-api-verification-and-endpoints-guide.md).
+
+---
+
+### Live Verification - `LIVE-001` (Phase 2)
+
+End-to-end verification of an enterprise critical outage case (`LIVE-001`) through the FastAPI delivery layer and live adapters:
+
+| Step | Endpoint / Source | Status | Preview |
+| :--- | :--- | :---: | :--- |
+| **1. Server Traffic** | `uvicorn` live console | `200 / 201` | ![Uvicorn Live Output](screenshots/testing/01-uvicorn-live-output.png) |
+| **2. Health Probe** | `GET /health` | `200 OK` | ![Swagger Health 200](screenshots/testing/02-swagger-operations-200.png) |
+| **3. Create Case** | `POST /cases` (`LIVE-001`) | `201 Created` | ![Swagger Create Case 201](screenshots/testing/03-swagger-cases-201.png) |
+| **4. Orchestrate Case** | `POST /cases/LIVE-001/orchestrate` | `200 OK` | ![Swagger Orchestrate 200](screenshots/testing/04-swagger-orchestrate-200.png) |
 
 ---
 
@@ -189,8 +208,12 @@ D365-Multi-Agent-Orchestrator/
 │   │   ├── Swagger-UI-Health-Check.png
 │   │   ├── Swagger-UI-Interactive-Testing.png
 │   │   └── You-may-have-installed-Python-packages-into-your-global-environment.png
-│   └── testing/                                          # Test suite verification screenshot
-│       └── All-32-Unit Test-Results.png
+│   └── testing/                                          # Test suite verification screenshots
+│       ├── All-32-Unit Test-Results.png
+│       ├── 01-uvicorn-live-output.png
+│       ├── 02-swagger-operations-200.png
+│       ├── 03-swagger-cases-201.png
+│       └── 04-swagger-orchestrate-200.png
 ├── .env.example
 ├── .gitignore
 ├── LICENSE
